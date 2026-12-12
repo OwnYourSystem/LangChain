@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>LangChain, one pipeline</title>
+<meta name="description" content="A free, open-source, interactive guide to the 12 core LangChain concepts, with optional live demos that use your own Claude API key.">
+<meta name="claude:search" content="An open-source interactive guide to LangChain concepts built around one example, a team handbook assistant. A clickable pipeline map leads to 12 sections (models, messages, prompt templates, output parsers, loaders, splitters, embeddings, vector stores, retrievers, memory, chains, agents), each with a demo, current Python code and a pitfall. Demos run on sample data, or live with the reader's own Claude API key. Flat white and emerald blocks with pink notes.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eafff5);--mute:light-dark(#3b4843,#a7c7ba);--em:#00a86b;--emk:#04140d;--pk:light-dark(#ffd6e0,#3b1d29);--pki:light-dark(#5b1730,#ffd6e0);--card:light-dark(#f3faf6,#0a231a);--line:light-dark(#0b0b0b,#2a5544)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;cursor:pointer;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true],button.go{background:var(--em);color:var(--emk);border-color:var(--em)}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--em);color:var(--emk);padding:clamp(28px,5vw,56px) 0 0}
+.hero h1{font-size:clamp(34px,6vw,52px);max-width:16ch}
+.hero p{max-width:62ch;font-size:17px;margin:14px 0 24px}
+.map{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-bottom:0}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:2px solid var(--line)}
+.rl{padding:14px;font-weight:800;border-right:2px solid var(--line)}
+.rl small{display:block;font-weight:400;font-size:13px;margin-top:4px;opacity:.85}
+.r1 .rl{background:var(--card)}.r2 .rl{background:var(--ink);color:var(--bg)}.r3 .rl{background:var(--pk);color:var(--pki)}
+.nodes{display:flex;flex-wrap:wrap;gap:10px;padding:14px;align-items:center}
+.nodes a{display:block;text-decoration:none;border:2px solid var(--line);padding:10px 14px;min-height:44px;background:var(--bg)}
+.nodes a:hover{background:var(--card)}
+.nodes a b{display:block}.nodes a span{font-size:13px;color:var(--mute)}
+.ar{font-weight:800;color:var(--em)}
+.link{padding:10px 14px;border-bottom:2px solid var(--line);font-size:14px;color:var(--mute);background:var(--card)}
+.link b{color:var(--ink)}
+@media(max-width:640px){.row{grid-template-columns:1fr}.rl{border-right:0;border-bottom:2px solid var(--line)}.ar{display:none}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <h1>LangChain is one pipeline with parts you plug in</h1>
+  <p>The core is 3 parts: prompt, model, parser. The other 9 parts put the right text into the prompt, or let the model act. Every section uses the same example: an assistant that answers questions about a team handbook. Tap a box to go to its section.</p>
+  <nav class="map" aria-label="Pipeline map">
+   <div class="row r1"><div class="rl">Prepare data<small>RAG, done once</small></div>
+    <div class="nodes"><a href="#loaders"><b>Loader</b><span>file to Documents</span></a><span class="ar" aria-hidden="true">→</span><a href="#splitters"><b>Splitter</b><span>cut into chunks</span></a><span class="ar" aria-hidden="true">→</span><a href="#embeddings"><b>Embeddings</b><span>text to vectors</span></a><span class="ar" aria-hidden="true">→</span><a href="#vectorstores"><b>Vector store</b><span>store, search</span></a></div></div>
+   <div class="link"><a href="#retrievers"><b>Retriever</b></a> takes the best chunks from the store and puts them into the prompt.</div>
+   <div class="row r2"><div class="rl">Core chain<small>prompt | model | parser</small></div>
+    <div class="nodes"><a href="#prompts"><b>Prompt template</b><span>fill {variables}</span></a><span class="ar" aria-hidden="true">→</span><a href="#models"><b>Model</b><span>any provider</span></a><span class="ar" aria-hidden="true">→</span><a href="#parsers"><b>Output parser</b><span>text to data</span></a><span class="ar" aria-hidden="true">·</span><a href="#messages"><b>Messages</b><span>system, human, AI</span></a></div></div>
+   <div class="row r3"><div class="rl">Add-ons<small>wrap the chain</small></div>
+    <div class="nodes"><a href="#memory"><b>Memory</b><span>past turns</span></a><a href="#chains"><b>Chains</b><span>join steps</span></a><a href="#agents"><b>Tools, agents</b><span>model acts</span></a></div></div>
+  </nav>
+ </div>
+</header>
+
+<style>
+.toc{border-bottom:2px solid var(--line);background:var(--bg)}
+.toc .scroll{display:flex;gap:4px;padding:8px 0}
+.toc a{flex:none;padding:10px 12px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.toc a:hover{background:var(--card)}
+.toc a.lv{background:var(--pk);color:var(--pki)}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+</style>
+<div class="toc"><div class="wrap scroll" role="navigation" aria-label="Sections">
+<a class="lv" href="#live">Live mode</a><a href="#models">Models</a><a href="#messages">Messages</a><a href="#prompts">Prompts</a><a href="#parsers">Parsers</a><a href="#loaders">Loaders</a><a href="#splitters">Splitters</a><a href="#embeddings">Embeddings</a><a href="#vectorstores">Vector stores</a><a href="#retrievers">Retrievers</a><a href="#memory">Memory</a><a href="#chains">Chains</a><a href="#agents">Agents</a>
+</div></div>
+
+<style>
+.live{background:var(--pk);color:var(--pki);padding:clamp(24px,4vw,40px) 0;border-bottom:2px solid var(--line)}
+.live h2{font-size:clamp(24px,3.6vw,32px)}
+.lg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px}
+@media(max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}}
+.live p{margin:0 0 10px;max-width:62ch}
+.live ul{margin:0;padding-left:20px}.live li{margin-bottom:6px}
+.kf{display:grid;gap:10px}
+.kf label{font-weight:700;font-size:15px}
+.kf input{min-height:44px;border:2px solid var(--pki);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.kb{display:flex;flex-wrap:wrap;gap:8px}
+#kstat{font-weight:700}
+</style>
+<section class="live" id="live" aria-labelledby="live-h"><div class="wrap">
+ <h2 id="live-h">Live mode (optional)</h2>
+ <div class="lg">
+  <div>
+   <p>Every demo works with sample data. To run the demos on a real model, add your own Anthropic API key. This page has no server: your browser sends each call straight to api.anthropic.com, and the call is billed to your key.</p>
+   <ul>
+    <li>Make a separate key with a low spend limit in the <a href="https://console.anthropic.com/" rel="noopener noreferrer" target="_blank">Anthropic Console</a>.</li>
+    <li>The key stays in this browser tab only, and goes away when you close the tab.</li>
+    <li>This page loads no outside scripts, and its security policy lets it connect to api.anthropic.com only. The <a href="https://github.com/OwnYourSystem/LangChain" rel="noopener noreferrer" target="_blank">source</a> is 1 file you can read.</li>
+   </ul>
+  </div>
+  <form class="kf" id="kform" autocomplete="off">
+   <label for="key">Anthropic API key</label>
+   <input id="key" type="password" placeholder="sk-ant-..." spellcheck="false" autocomplete="off">
+   <label for="model">Model</label>
+   <input id="model" type="text" list="models" value="claude-haiku-5-5" spellcheck="false">
+   <datalist id="models"><option value="claude-haiku-5-5"><option value="claude-sonnet-5-5"></datalist>
+   <div class="kb"><button type="submit" class="go">Use this key</button><button type="button" id="kforget">Forget key</button></div>
+   <p id="kstat" aria-live="polite">No key. The demos use sample data.</p>
+  </form>
+ </div>
+</div></section>
+
+<style>
+section.c{padding:clamp(32px,5vw,56px) 0;border-bottom:2px solid var(--line)}
+section.c:nth-of-type(odd){background:var(--card)}
+.c h2{font-size:clamp(28px,4.4vw,40px)}
+.c .pt{font-size:19px;font-weight:500;margin:10px 0 0;max-width:60ch}
+.g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+@media(max-width:860px){.g{grid-template-columns:minmax(0,1fr)}}
+.g p{margin:0 0 12px;max-width:65ch}
+.demo{border:2px solid var(--line);background:var(--bg);padding:16px}
+.demo h3{font-size:17px;margin-bottom:10px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ctl label{font-weight:700;font-size:15px}
+input[type=range]{flex:1 1 160px;accent-color:var(--em);min-height:44px}
+.c input[type=text],.c select,.c textarea{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;flex:1 1 160px;width:100%}
+.c textarea{resize:vertical;min-height:72px}
+.cb{position:relative;margin-top:12px}
+pre{background:#0b0b0b;color:#e9fff5;padding:16px;margin:0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:2px solid var(--line)}
+.cb button{position:absolute;top:6px;right:6px;min-height:36px;padding:0 10px;font-size:13px;background:var(--em);color:var(--emk);border:0}
+.warn{background:var(--pk);color:var(--pki);padding:14px 16px;margin-top:16px}
+.warn b{display:block;margin-bottom:4px}
+.out{border:2px dashed var(--line);padding:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:48px}
+.lbl{margin:12px 0 6px;font-weight:700}
+.hint{background:var(--pk);color:var(--pki);padding:10px 12px;font-size:15px}
+.ok{color:var(--em);font-weight:700}.bad{color:#d4375a;font-weight:700}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:15px;margin:4px 0}
+.bar i{display:block;height:22px;background:var(--em);transition:width .25s}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+</style>
+
+<section class="c" id="models"><div class="wrap">
+ <h2>Models</h2>
+ <p class="pt">A model takes text in and gives text out. Its settings change how it picks each next word.</p>
+ <div class="g">
+  <div>
+   <p><code>init_chat_model</code> makes a chat model for any provider. To change from Claude to OpenAI, Ollama or watsonx, you change 1 string. The provider package reads your key from an environment variable, for example <code>ANTHROPIC_API_KEY</code>.</p>
+   <p><code>max_tokens</code> limits the answer length. <code>temperature</code> controls how random the word choice is: 0 is focused, 1 is creative.</p>
+   <div class="cb"><pre><code>from langchain.chat_models import init_chat_model
+
+llm = init_chat_model(
+    "claude-haiku-5-5",
+    model_provider="anthropic",   # or "openai", "ollama", "ibm" ...
+    temperature=0.2,
+    max_tokens=300,
+)
+llm.invoke("Suggest a short name for our team wiki.")</code></pre></div>
+   <div class="warn"><b>Watch out</b>Never write a key in your code or your notebook. Put it in an environment variable or a secrets store. Keys in notebooks end up in Git history.</div>
+  </div>
+  <div class="demo">
+   <h3>Temperature: move it and watch the next word</h3>
+   <p style="margin:0 0 10px">Prompt: "Our team wiki should be called …"</p>
+   <div class="ctl"><label for="tmp">temperature</label><input id="tmp" type="range" min="0.1" max="1.5" step="0.1" value="0.2"><b id="tmpv">0.2</b></div>
+   <div id="bars"></div>
+   <p class="note">Toy numbers, to show the idea. At a low value 1 word almost always wins. At a high value, unlikely words get a real chance.</p>
+   <p class="lbl">Live: ask the real model 3 times</p>
+   <div class="ctl"><button type="button" class="go" id="m-run">Run 3 calls with Claude</button></div>
+   <div class="out" id="m-out" aria-live="polite">Answers appear here. Claude accepts a temperature from 0 to 1; the live calls use min(slider, 1).</div>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="messages"><div class="wrap">
+ <h2>Messages</h2>
+ <p class="pt">A chat model reads a list of messages. Each message has a role.</p>
+ <div class="g">
+  <div>
+   <p>A <code>SystemMessage</code> sets the rules and the persona. A <code>HumanMessage</code> is the user. An <code>AIMessage</code> is an earlier answer from the model. You can add AI messages yourself, to show an example or to give the model the conversation so far.</p>
+   <div class="cb"><pre><code>from langchain_core.messages import SystemMessage, HumanMessage
+
+reply = llm.invoke([
+    SystemMessage("You answer questions about the Larkspur handbook. Be brief."),
+    HumanMessage("How many vacation days do I get?"),
+])
+print(reply.content)          # the text
+print(reply.usage_metadata)   # input and output tokens</code></pre></div>
+   <div class="warn"><b>Watch out</b><code>invoke</code> gives back an <code>AIMessage</code> object, not a string. The text is in <code>reply.content</code>. With some models <code>content</code> is a list of blocks, so use <code>reply.text</code> when you want only the text.</div>
+  </div>
+  <div class="demo">
+   <h3>Change the system message</h3>
+   <label class="lbl" for="sy-in" style="display:block;margin-top:0">SystemMessage</label>
+   <textarea id="sy-in">You answer questions about the Larkspur handbook. Be brief.</textarea>
+   <label class="lbl" for="hu-in" style="display:block">HumanMessage</label>
+   <input id="hu-in" type="text" value="How many vacation days do I get?">
+   <div class="ctl" style="margin-top:12px"><button type="button" class="go" id="sy-run">Send with Claude</button></div>
+   <div class="out" id="sy-out" aria-live="polite">Sample reply: You get 25 vacation days a year.</div>
+   <p class="note">Try "Answer like a pirate" as the system message. The facts stay, the style changes.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="prompts"><div class="wrap">
+ <h2>Prompt templates</h2>
+ <p class="pt">A template is a prompt with blanks. You fill the blanks with a dict when it runs.</p>
+ <div class="g">
+  <div>
+   <p><code>ChatPromptTemplate</code> makes a list of messages from (role, text) pairs. Each <code>{name}</code> is a blank. This template is the heart of RAG: later, the retriever fills <code>{context}</code> with handbook text.</p>
+   <div class="cb"><pre><code>from langchain_core.prompts import ChatPromptTemplate
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer only from this handbook text:\n{context}"),
+    ("human", "{question}"),
+])
+prompt.invoke({"context": expenses_text, "question": "Is dinner covered?"})
+
+chain = prompt | llm      # a template is the first link of a chain</code></pre></div>
+   <div class="warn"><b>Watch out</b>A missing key gives a <code>KeyError</code> when the template runs, not when you make it. For a literal brace in the text, write <code>{{</code> or <code>}}</code>. This matters when you paste JSON examples into a prompt.</div>
+  </div>
+  <div class="demo">
+   <h3>Fill the blanks</h3>
+   <div class="ctl"><label for="pr-sec">context</label><select id="pr-sec"></select></div>
+   <div class="ctl"><label for="pr-q">question</label><input id="pr-q" type="text" value="Is a 450 DKK dinner on a work trip covered?"></div>
+   <p class="lbl">What the model gets</p>
+   <div class="out" id="pr-render" aria-live="polite"></div>
+   <div class="ctl" style="margin-top:12px"><button type="button" class="go" id="pr-run">Send with Claude</button></div>
+   <div class="out" id="pr-out" aria-live="polite">Sample reply: Only up to 400 DKK a day is covered, so 50 DKK is yours to pay.</div>
+   <p class="note">Change the context to "Security" and ask the same question. A good model now says the text doesn't answer it.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="parsers"><div class="wrap">
+ <h2>Output parsers</h2>
+ <p class="pt">A parser changes the model's text into a Python value your code can use.</p>
+ <div class="g">
+  <div>
+   <p>A parser does 2 jobs. Before the call, <code>get_format_instructions()</code> writes text that tells the model the format. After the call, it reads the answer and converts it. Here the result is a dict that your app can check, for example to show a warning when <code>confident</code> is false.</p>
+   <div class="cb"><pre><code>from pydantic import BaseModel, Field
+from langchain_core.output_parsers import JsonOutputParser
+
+class Answer(BaseModel):
+    answer: str = Field(description="short answer for the employee")
+    section: str = Field(description="handbook section used")
+    confident: bool = Field(description="false if the handbook does not say")
+
+parser = JsonOutputParser(pydantic_object=Answer)
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer from the handbook.\n{format_instructions}\n\n{context}"),
+    ("human", "{question}"),
+]).partial(format_instructions=parser.get_format_instructions())
+
+chain = prompt | llm | parser
+chain.invoke({"context": handbook, "question": "Can I expense a 600 DKK dinner?"})</code></pre></div>
+   <div class="warn"><b>Watch out</b>A parser only works if the model obeys. Some models add "Here is your JSON:" first, and parsing fails. With models that support tool calling, <code>llm.with_structured_output(Answer)</code> is more reliable, because the provider enforces the schema.</div>
+  </div>
+  <div class="demo">
+   <h3>Raw text in, Python value out</h3>
+   <div class="ctl"><button type="button" data-p="good" aria-pressed="true">Sample: model obeys</button><button type="button" data-p="bad" aria-pressed="false">Sample: model adds text</button></div>
+   <p class="lbl">Model text</p><div class="out" id="pa-raw"></div>
+   <p class="lbl">After the parser</p><div class="out" id="pa-val"></div>
+   <p class="lbl">Live</p>
+   <div class="ctl"><input id="pa-q" type="text" value="Can I expense a 600 DKK dinner?" aria-label="Question"><button type="button" class="go" id="pa-run">Parse a real answer</button></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="loaders"><div class="wrap">
+ <h2>Documents and loaders</h2>
+ <p class="pt">A loader reads 1 source and gives back a list of Document objects.</p>
+ <div class="g">
+  <div>
+   <p>A <code>Document</code> has only 2 fields: <code>page_content</code> (the text) and <code>metadata</code> (a dict, for example the source and the page). All later steps use this list, so they don't care where the text came from.</p>
+   <div class="cb"><pre><code>from langchain_community.document_loaders import TextLoader, PyPDFLoader
+
+docs  = TextLoader("handbook.md", encoding="utf-8").load()   # 1 Document
+pages = PyPDFLoader("handbook.pdf").load()                    # 1 Document per page
+
+print(len(pages), pages[0].metadata)   # the result is a list</code></pre></div>
+   <div class="warn"><b>Watch out</b><code>load()</code> always gives a list, even for 1 file. Name it <code>docs</code> or <code>pages</code>, not <code>document</code>. Also, the <code>langchain-community</code> package is being sunset; check its migration notes for the new home of each loader.</div>
+  </div>
+  <style>.docs{display:grid;gap:8px}.doc{border:2px solid var(--line);padding:10px;font-size:15px}.doc b{display:block}.doc span{font-size:14px;color:var(--mute);font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.file{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);font-weight:700;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--em)}</style>
+  <div class="demo">
+   <h3>Pick a source, see the list</h3>
+   <div class="ctl"><button type="button" data-l="txt" aria-pressed="true">handbook.md</button><button type="button" data-l="pdf" aria-pressed="false">handbook.pdf</button><label class="file">Your .txt or .md file<input type="file" id="ld-file" accept=".txt,.md,text/plain,text/markdown"></label></div>
+   <div class="docs" id="ld-docs"></div>
+   <p class="note">The handbook is a fictional sample. Your own file stays in this browser; the splitter, retriever and agent below use it. Only chunks you send in live mode go to Anthropic.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="splitters"><div class="wrap">
+ <h2>Text splitters</h2>
+ <p class="pt">A splitter cuts large Documents into small chunks, so search finds the exact passage.</p>
+ <div class="g">
+  <div>
+   <p><code>chunk_size</code> is the maximum length of a chunk in characters. <code>chunk_overlap</code> repeats some text between neighbours, so a sentence cut in 2 is not lost. <code>RecursiveCharacterTextSplitter</code> tries paragraphs first, then lines, then words, so chunks end at natural breaks. Each chunk keeps the metadata of its Document.</p>
+   <div class="cb"><pre><code>from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+splitter = RecursiveCharacterTextSplitter(chunk_size=300, chunk_overlap=40)
+chunks = splitter.split_documents(docs)
+print(len(chunks), chunks[0].metadata)</code></pre></div>
+   <div class="warn"><b>Watch out</b>There is no correct chunk size. Too small, and a chunk loses its context ("it must be reported within 1 hour": what must?). Too large, and search returns text that is mostly not about the question. Test with real questions.</div>
+  </div>
+  <style>#sp-list{display:grid;gap:6px}#sp-list div{padding:8px 10px;font-size:14px}#sp-list .k0{background:var(--em);color:var(--emk)}#sp-list .k1{background:var(--pk);color:var(--pki)}#sp-list small{display:block;font-weight:700;font-size:12px}</style>
+  <div class="demo">
+   <h3>Cut the loaded text</h3>
+   <div class="ctl"><label for="cs">chunk_size</label><input id="cs" type="range" min="100" max="800" step="20" value="300"><b id="csv">300</b></div>
+   <div class="ctl"><label for="co">chunk_overlap</label><input id="co" type="range" min="0" max="120" step="10" value="40"><b id="cov">40</b></div>
+   <p style="margin:0 0 8px;font-weight:700" id="sp-n" aria-live="polite"></p>
+   <div id="sp-list"></div>
+   <p class="note">Simplified version of the recursive splitter, running in your browser. The first 6 chunks are shown.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="embeddings"><div class="wrap">
+ <h2>Embeddings</h2>
+ <p class="pt">An embedding model changes text into a list of numbers. Texts with a similar meaning get similar numbers.</p>
+ <div class="g">
+  <div>
+   <p>Anthropic has no embedding model, so you pair Claude with another one. This free model runs on your own computer and gives 384 numbers per text. <code>embed_documents</code> does many texts, <code>embed_query</code> does 1 question.</p>
+   <div class="cb"><pre><code>from langchain_huggingface import HuggingFaceEmbeddings
+
+emb = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+
+vec = emb.embed_query("How many vacation days do I get?")
+len(vec)   # 384</code></pre></div>
+   <div class="warn"><b>Watch out</b>Use the same embedding model for the documents and for the questions. Vectors from 2 models can't be compared, and search gives random results with no error.</div>
+  </div>
+  <div class="demo">
+   <h3>What a vector looks like</h3>
+   <div class="out">"Staff get 25 vacation days a year"
+→ [0.041, -0.027, 0.113, 0.006, … 380 more]
+
+"How much time off do I get?"
+→ [0.038, -0.031, 0.108, 0.011, … 380 more]
+
+"Turn on two-factor sign-in"
+→ [-0.064, 0.072, -0.015, 0.098, … 380 more]</div>
+   <p class="note">Made-up numbers. The first 2 lists are close even though they share almost no words. That's what keyword search can't do.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="vectorstores"><div class="wrap">
+ <h2>Vector stores</h2>
+ <p class="pt">A vector store keeps chunks with their vectors, and finds the chunks nearest to a question.</p>
+ <div class="g">
+  <div>
+   <p><code>from_documents</code> embeds each chunk and stores it. <code>similarity_search</code> embeds the question and gives back the <code>k</code> nearest chunks. Chroma is a free store that runs locally.</p>
+   <div class="cb"><pre><code>from langchain_chroma import Chroma
+
+store = Chroma.from_documents(chunks, emb, persist_directory="./handbook_db")
+store.similarity_search("Can I work from home on Fridays?", k=3)</code></pre></div>
+   <div class="warn"><b>Watch out</b>Without <code>persist_directory</code> the store lives in memory and is gone when Python stops, so you embed again every run. When the handbook changes, you must update the store too, or the assistant answers from old rules.</div>
+  </div>
+  <style>#vmap{width:100%;height:auto;display:block;border:2px solid var(--line);background:var(--card)}#vmap text{font-size:13px;fill:currentColor}#vres div{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}</style>
+  <div class="demo">
+   <h3>Search a tiny store</h3>
+   <div class="ctl" id="v-btn"></div>
+   <svg id="vmap" viewBox="0 0 400 260" role="img" aria-label="Chunks on a 2D map of meaning, with the question and its 2 nearest chunks"></svg>
+   <div id="vres" aria-live="polite" style="margin-top:10px"></div>
+   <p class="note">Toy 2D map. Real vectors have hundreds of dimensions, but the idea is the same: near means similar.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="retrievers"><div class="wrap">
+ <h2>Retrievers and RAG</h2>
+ <p class="pt">A retriever has 1 job: question in, Documents out. Put it in front of the prompt and you have RAG.</p>
+ <div class="g">
+  <div>
+   <p><code>as_retriever()</code> wraps a vector store. The chain below runs the retriever and the question side by side, joins the found chunks into 1 string for <code>{context}</code>, and then runs the prompt from the templates section. This is the whole of retrieval-augmented generation (RAG).</p>
+   <div class="cb"><pre><code>from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
+
+retriever = store.as_retriever(search_kwargs={"k": 3})
+
+def join(docs):
+    return "\n\n".join(d.page_content for d in docs)
+
+rag = (
+    {"context": retriever | join, "question": RunnablePassthrough()}
+    | prompt | llm | StrOutputParser()
+)
+rag.invoke("How fast must I report a lost laptop?")</code></pre></div>
+   <div class="warn"><b>Watch out</b>Most bad RAG answers are retrieval problems, not model problems. Always print what the retriever found before you blame the model. Older tutorials use <code>RetrievalQA</code>; it is legacy, and the chain above replaces it.</div>
+  </div>
+  <style>.hit{border:2px solid var(--line);padding:8px 10px;margin-bottom:6px;font-size:14px}.hit small{display:block;font-weight:700;font-size:12px;color:var(--mute)}</style>
+  <div class="demo">
+   <h3>Ask the handbook</h3>
+   <div class="ctl"><input id="rq" type="text" value="How fast must I report a lost laptop?" aria-label="Question"><button type="button" id="r-find">Retrieve</button></div>
+   <p class="lbl">Retriever found (k = 3)</p>
+   <div id="r-hits" aria-live="polite"></div>
+   <div class="ctl" style="margin-top:12px"><button type="button" class="go" id="r-run">Answer with Claude</button></div>
+   <div class="out" id="r-out" aria-live="polite">Sample answer: Report it to IT within 1 hour.</div>
+   <p class="note">This demo ranks chunks by shared words (TF-IDF), not embeddings, so it runs with no extra model. It uses the chunks from the splitter above.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="memory"><div class="wrap">
+ <h2>Memory</h2>
+ <p class="pt">A model forgets everything between calls. Memory sends the earlier turns again with each new message.</p>
+ <div class="g">
+  <div>
+   <p>In LangChain 1.x, memory belongs to the agent. A checkpointer saves the messages of each conversation under a <code>thread_id</code>. Each new call with the same <code>thread_id</code> continues that conversation.</p>
+   <div class="cb"><pre><code>from langchain.agents import create_agent
+from langgraph.checkpoint.memory import InMemorySaver
+
+assistant = create_agent(llm, tools=[],
+    system_prompt="You are the Larkspur handbook assistant.",
+    checkpointer=InMemorySaver())
+
+cfg = {"configurable": {"thread_id": "maja"}}
+for text in ["Hi, I'm Maja and I started on Monday.",
+             "What do I get as new staff?",
+             "What's my name?"]:          # works: turn 1 is sent again
+    out = assistant.invoke({"messages": [{"role": "user", "content": text}]}, cfg)
+print(out["messages"][-1].content)</code></pre></div>
+   <div class="warn"><b>Watch out</b>The full history is sent every time, so each turn costs more than the last. Long chats need trimming or summaries. <code>ConversationBufferMemory</code> and <code>RunnableWithMessageHistory</code>, from older tutorials, are deprecated. <code>InMemorySaver</code> is for tests; use a database checkpointer in production.</div>
+  </div>
+  <style>#chat{display:grid;gap:6px;margin-bottom:10px}#chat div{padding:8px 10px;font-size:15px;max-width:92%}#chat .u{background:var(--pk);color:var(--pki);justify-self:end}#chat .a{border:2px solid var(--em)}#chat small{display:block;font-weight:700;font-size:12px}</style>
+  <div class="demo">
+   <h3>Chat, and watch the prompt grow</h3>
+   <div id="chat" aria-live="polite"></div>
+   <p style="margin:0 0 8px;font-weight:700" id="mstat"></p>
+   <div class="ctl"><input id="m-in" type="text" value="Hi, I'm Maja and I started on Monday." aria-label="Your message"><button type="button" class="go" id="m-send">Send</button><button type="button" id="m-reset">Reset</button></div>
+   <p class="note">Without a key, Send plays a sample conversation. With a key, each turn sends the full history to Claude.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="chains"><div class="wrap">
+ <h2>Chains</h2>
+ <p class="pt">A chain joins steps, so the output of 1 step is the input of the next. The pipe sign <code>|</code> joins them.</p>
+ <div class="g">
+  <div>
+   <p>This is LCEL (LangChain Expression Language). <code>RunnablePassthrough.assign</code> adds a new key to the dict and keeps the old keys, so later steps can use every earlier result. Here 3 small prompts turn a policy into a team announcement.</p>
+   <div class="cb"><pre><code>from langchain_core.runnables import RunnablePassthrough
+
+def step(template):
+    return ChatPromptTemplate.from_template(template) | llm | StrOutputParser()
+
+summary   = step("Summarize this policy in 2 sentences:\n{policy}")
+checklist = step("Turn this into a 3-item checklist:\n{summary}")
+post      = step("Write a friendly 2-line team chat post from:\n{checklist}")
+
+pipeline = (
+    RunnablePassthrough.assign(summary=summary)
+    | RunnablePassthrough.assign(checklist=checklist)
+    | RunnablePassthrough.assign(post=post)
+)
+pipeline.invoke({"policy": security_text})</code></pre></div>
+   <div class="warn"><b>Watch out</b>Each step is 1 model call, so 3 steps cost 3 times the time and money, and an error in step 1 flows into step 3. Use a chain only when the steps really need separate prompts. <code>LLMChain</code> and <code>SequentialChain</code> from older tutorials are deprecated.</div>
+  </div>
+  <style>.steps{display:grid;gap:8px}.st{border:2px solid var(--line);padding:10px;font-size:15px;white-space:pre-wrap}.st b{display:block;font-size:13px;color:var(--em)}</style>
+  <div class="demo">
+   <h3>Run the 3-step chain</h3>
+   <div class="ctl"><label for="ch-sec">policy</label><select id="ch-sec"></select><button type="button" class="go" id="ch-run">Run with Claude</button></div>
+   <div class="steps" id="ch-steps" aria-live="polite"></div>
+   <p class="note" id="ch-note">Sample output for the Security policy. The dict grows by 1 key per step.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="c" id="agents"><div class="wrap">
+ <h2>Tools and agents</h2>
+ <p class="pt">A tool is a function the model can ask to run. An agent is a loop: think, call a tool, read the result, repeat.</p>
+ <div class="g">
+  <div>
+   <p>A tool needs a name, typed inputs and a description. The model reads only the description to decide when to call it, so write it well. <code>create_agent</code> runs the loop for you until the model answers without a tool call.</p>
+   <div class="cb"><pre><code>from datetime import date
+from langchain_core.tools import tool
+from langchain.agents import create_agent
+
+@tool
+def days_until(day: str) -> int:
+    """Number of days from today until a date in YYYY-MM-DD format."""
+    return (date.fromisoformat(day) - date.today()).days
+
+@tool
+def search_handbook(query: str) -> str:
+    """Search the team handbook and return the most relevant text."""
+    return join(retriever.invoke(query))
+
+agent = create_agent(llm, tools=[days_until, search_handbook],
+                     system_prompt="You help staff with handbook questions.")
+agent.invoke({"messages": [{"role": "user",
+    "content": "I want vacation from 2027-03-01. Am I booking early enough?"}]})</code></pre></div>
+   <div class="warn"><b>Watch out</b>Models are bad at date and number arithmetic, which is why <code>days_until</code> is a tool. But a tool also gives the model power: never give an agent a tool that sends, pays or deletes without a human approval step, and never one that runs code the model writes.</div>
+  </div>
+  <style>.tr{display:grid;gap:6px}.tr div{padding:8px 10px;font-size:15px;border-left:6px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.tr .t{border-color:var(--mute)}.tr .x{border-color:var(--em)}.tr .o{border-color:var(--pki);background:var(--pk);color:var(--pki)}.tr .f{border-color:var(--em);background:var(--em);color:var(--emk);font-weight:700}.tr b{font-size:12px;display:block}</style>
+  <div class="demo">
+   <h3>Watch 1 agent run</h3>
+   <div class="ctl"><input id="ag-q" type="text" aria-label="Question for the agent"><button type="button" class="go" id="ag-run">Run with Claude</button></div>
+   <div class="tr" id="ag-trace" aria-live="polite"></div>
+   <p class="note" id="ag-note">Sample run. Grey is the model, green is a tool call, pink is what the tool sent back. With a key, the same 2 tools run here in your browser.</p>
+  </div>
+ </div>
+</div></section>
+
+<style>footer{background:var(--ink);color:var(--bg);padding:28px 0;font-size:14px}footer p{margin:0 0 6px;max-width:72ch}</style>
+<footer><div class="wrap">
+ <p>A free, open-source guide to LangChain concepts. MIT licence. Source: <a href="https://github.com/OwnYourSystem/LangChain" rel="noopener noreferrer" target="_blank">github.com/OwnYourSystem/LangChain</a>.</p>
+ <p>Code examples target LangChain 1.x for Python. The handbook and "Larkspur Studio" are fictional. Not affiliated with LangChain, Anthropic or any course provider.</p>
+</div></footer>
+
+<script src="app.js"></script>
+</body>
+</html>
